@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="mb-1">PO #{{ po.PO_ID }}</h3>
+    <div class="text-muted">
+      Supplier: <b>{{ po.sname or po.SupplierID }}</b>
+      {% if po.supplier_phone %} — Phone: <b>{{ po.supplier_phone }}</b>{% endif %}
+      — Warehouse: <b>{{ po.WarehouseID }}</b>
+    </div>
+    <div class="text-muted">
+      Created: {{ po.OrderDateTime }} —
+      Status:
+      <span class="badge {% if po.order_status=='Pending' %}text-bg-warning{% elif po.order_status=='Received' %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+        {{ po.order_status }}
+      </span>
+      — Received: {{ po.received_datetime if po.received_datetime else '-' }}
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <a class="btn btn-secondary" href="/admin/purchase-orders">Back</a>
+    {% if po.order_status == 'Pending' %}
+      <form method="POST" action="/admin/purchase-orders/{{ po.PO_ID }}/receive">
+        <button class="btn btn-dark" type="submit">Receive</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-striped align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Unit</th>
+          <th>Ordered Qty</th>
+          <th>Shortage (snapshot)</th>
+          <th>Stock</th>
+          <th>Incoming</th>
+          <th>Alert</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in items %}
+        <tr>
+          <td>{{ r.pname }}</td>
+          <td><span class="badge text-bg-light">{{ r.unit_of_measure }}</span></td>
+
+          <td class="fw-bold">{{ r.quantity | fmt_qty(r.unit_of_measure) }}</td>
+
+          <td>
+            {% if r.shortage_qty is not none %}
+              <span class="fw-bold text-danger">{{ r.shortage_qty | fmt_qty(r.unit_of_measure) }}</span>
+            {% else %}
+              -
+            {% endif %}
+          </td>
+
+          <td>{{ (r.stock_quantity if r.stock_quantity is not none else 0) | fmt_qty(r.unit_of_measure) }}</td>
+          <td>{{ (r.incoming_quantity if r.incoming_quantity is not none else 0) | fmt_qty(r.unit_of_measure) }}</td>
+          <td>{{ (r.alert_quantity if r.alert_quantity is not none else 0) | fmt_qty(r.unit_of_measure) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-muted text-center py-4">No items</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

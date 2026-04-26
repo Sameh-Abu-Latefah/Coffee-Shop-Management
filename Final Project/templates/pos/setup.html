@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>POS Setup</h3>
+<p class="text-muted">Pick branch and employee once. POS will use them for new transactions.</p>
+
+<form method="post" class="card p-3">
+  <div class="mb-3">
+    <label class="form-label">Branch</label>
+    <select name="BranchID" class="form-select" required>
+      {% for b in branches %}
+        <option value="{{ b.BranchID }}">{{ b.BranchID }} - {{ b.Address }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Employee</label>
+    <select name="EmployeeID" class="form-select" required>
+      {% for e in employees %}
+        <option value="{{ e.EmployeeID }}">{{ e.EmployeeID }} - {{ e.ename }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <button class="btn btn-primary">Save</button>
+</form>
+{% endblock %}

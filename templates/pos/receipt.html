@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% set CUR = "₪" %}
+
+{# --- Fix mixed types: float vs Decimal --- #}
+{% set total_f = total|float %}
+{% set charged_f = (tx.paid_amount if tx.paid_amount is not none else total)|float %}
+{% set discount_f = (total_f - charged_f) %}
+
+<style>
+  .receipt-wrap { max-width: 720px; margin: 0 auto; }
+  .receipt-title { letter-spacing: .5px; }
+  .muted { color: #6c757d; }
+</style>
+
+<div class="receipt-wrap">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="mb-0 receipt-title">Receipt</h3>
+      <div class="muted">Transaction #{{ tx.TransactionID }}</div>
+    </div>
+    <a class="btn btn-outline-primary" href="{{ url_for('pos.transaction_view', transaction_id=tx.TransactionID) }}">
+      Close Receipt
+    </a>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+
+      <div class="row g-2 mb-3">
+        <div class="col-md-6">
+          <div class="muted">Branch</div>
+          <div><strong>{{ tx.branch_address }}</strong></div>
+        </div>
+        <div class="col-md-6">
+          <div class="muted">Employee</div>
+          <div><strong>{{ tx.employee_name }}</strong></div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="muted">Order Type</div>
+          <div><strong>{{ tx.order_type }}</strong></div>
+        </div>
+        <div class="col-md-6">
+          <div class="muted">Table</div>
+          <div><strong>{{ tx.table_no if tx.table_no else '-' }}</strong></div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="muted">Customer</div>
+          <div><strong>{{ tx.customer_name if tx.customer_name else 'Walk-in' }}</strong></div>
+        </div>
+        <div class="col-md-6">
+          <div class="muted">Time</div>
+          <div><strong>{{ tx.paid_datetime if tx.paid_datetime else tx.order_datetime }}</strong></div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="text-end">Qty</th>
+              <th class="text-end">Unit</th>
+              <th class="text-end">Line</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in items %}
+              <tr>
+                <td>{{ it.iname }}</td>
+                <td class="text-end">{{ it.Quantity }}</td>
+                <td class="text-end">{{ CUR }}{{ "%.2f"|format(it.Price|float) }}</td>
+                <td class="text-end">{{ CUR }}{{ "%.2f"|format(it.line_total|float) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="border-top pt-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="muted">Subtotal</div>
+          <div class="fw-bold">{{ CUR }}{{ "%.2f"|format(total_f) }}</div>
+        </div>
+
+        {% if discount_f > 0.0001 %}
+          <div class="d-flex justify-content-between align-items-center mt-1">
+            <div class="muted">Points Discount</div>
+            <div class="fw-bold text-success">- {{ CUR }}{{ "%.2f"|format(discount_f) }}</div>
+          </div>
+        {% endif %}
+
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <div class="muted">Total Charged</div>
+          <div class="fw-bold fs-4">{{ CUR }}{{ "%.2f"|format(charged_f) }}</div>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        {% if tx.transaction_status == 'Paid' %}
+          <div class="alert alert-success mb-0">
+            Paid via <strong>{{ tx.payment_method }}</strong>
+          </div>
+        {% else %}
+          <div class="alert alert-warning mb-0">
+            Not paid yet. Status: <strong>{{ tx.transaction_status }}</strong>
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

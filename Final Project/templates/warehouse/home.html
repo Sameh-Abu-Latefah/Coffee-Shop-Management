@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3 pos-header">
+  <div>
+    <h2 class="mb-1">Warehouse</h2>
+    <div class="pos-sub">
+      Warehouse: <strong>{{ wh.Address }}</strong>
+      {% if low_count > 0 %}
+        | <span class="badge text-bg-warning">Low Stock: {{ low_count }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <a class="btn btn-outline-secondary" href="{{ url_for('warehouse.setup') }}">Change</a>
+</div>
+
+<ul class="nav nav-pills pos-tabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <a class="nav-link {% if active_tab=='transfers' %}active{% endif %}"
+       href="{{ url_for('warehouse.home', tab='transfers') }}">Transfers</a>
+  </li>
+  <li class="nav-item" role="presentation">
+    <a class="nav-link {% if active_tab=='po' %}active{% endif %}"
+       href="{{ url_for('warehouse.home', tab='po') }}">Purchase Orders</a>
+  </li>
+  <li class="nav-item" role="presentation">
+    <a class="nav-link {% if active_tab=='stock' %}active{% endif %}"
+       href="{{ url_for('warehouse.home', tab='stock') }}">Warehouse Stock</a>
+  </li>
+</ul>
+
+<div class="card p-3 mt-3">
+
+  {% if active_tab == 'transfers' %}
+    <h5 class="mb-3">Transfer Requests (Admin → Warehouse)</h5>
+
+    {% if transfer_requests|length == 0 %}
+      <p class="text-muted mb-0">No transfer requests.</p>
+    {% else %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Date/Time</th>
+              <th>Branch</th>
+              <th>Status</th>
+              <th class="text-end">Qty</th>
+              <th class="text-end"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in transfer_requests %}
+              <tr>
+                <td><strong>{{ t.TransferID }}</strong></td>
+                <td>{{ t.TransferDateTime }}</td>
+                <td class="text-muted">{{ t.branch_address }}</td>
+                <td>
+                  <span class="badge text-bg-secondary">{{ t.transfer_status }}</span>
+                </td>
+                <td class="text-end">{{ t.total_qty if t.total_qty else 0 }}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary"
+                     href="{{ url_for('warehouse.transfer_view', transfer_id=t.TransferID) }}">Open</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <hr class="my-4">
+
+    <h6 class="text-secondary mb-2">Transfers Waiting for Branch Completion</h6>
+    {% if transfers_pending_branch|length == 0 %}
+      <p class="text-muted mb-0">None.</p>
+    {% else %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Date/Time</th>
+              <th>Branch</th>
+              <th>Status</th>
+              <th class="text-end">Qty</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in transfers_pending_branch %}
+              <tr>
+                <td><strong>{{ t.TransferID }}</strong></td>
+                <td>{{ t.TransferDateTime }}</td>
+                <td class="text-muted">{{ t.branch_address }}</td>
+                <td><span class="badge text-bg-warning">Pending</span></td>
+                <td class="text-end">{{ t.total_qty if t.total_qty else 0 }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+  {% elif active_tab == 'po' %}
+    <h5 class="mb-3">Purchase Orders (Admin → Warehouse)</h5>
+
+    {% if po_pending|length == 0 %}
+      <p class="text-muted mb-0">No pending purchase orders.</p>
+    {% else %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>PO</th>
+              <th>Date/Time</th>
+              <th>Supplier</th>
+              <th>Status</th>
+              <th class="text-end">Qty</th>
+              <th class="text-end"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for po in po_pending %}
+              <tr>
+                <td><strong>#{{ po.PO_ID }}</strong></td>
+                <td>{{ po.OrderDateTime }}</td>
+                <td class="text-muted">{{ po.sname }}</td>
+                <td><span class="badge text-bg-secondary">{{ po.order_status }}</span></td>
+                <td class="text-end">{{ po.total_qty if po.total_qty else 0 }}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary"
+                     href="{{ url_for('warehouse.po_view', po_id=po.PO_ID) }}">Open</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+  {% elif active_tab == 'stock' %}
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5 class="mb-0">Warehouse Stock (Packages)</h5>
+    </div>
+
+    {% if stock_rows|length == 0 %}
+      <p class="text-muted mb-0">No warehouse inventory rows yet.</p>
+    {% else %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Storing</th>
+              <th class="text-end">Stock</th>
+              <th class="text-end">Alert</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in stock_rows %}
+              <tr class="{% if r.is_low == 1 %}table-warning{% endif %}">
+                <td><strong>{{ r.pname }}</strong></td>
+                <td class="text-muted">{{ r.storing_way }}</td>
+                <td class="text-end">{{ r.stock_quantity }}</td>
+                <td class="text-end">{{ r.alert_quantity }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  {% endif %}
+
+</div>
+
+{% endblock %}

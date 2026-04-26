@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card p-4">
+  <h3 class="mb-2">SiP CoffeeShop System</h3>
+  <p class="text-muted mb-4">Choose a module to continue.</p>
+
+  <div class="row g-3">
+    <div class="col-md-4">
+      <a class="btn btn-primary w-100 p-3" href="{{ url_for('pos.home') }}">
+        POS
+      </a>
+      <div class="text-muted mt-2" style="font-size:0.9rem;">
+        Create transactions, add items, pay/cancel.
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <a class="btn btn-outline-secondary w-100 p-3" href="/admin">
+        Admin
+      </a>
+      <div class="text-muted mt-2" style="font-size:0.9rem;">
+        Manage menu items, products, users.
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block content %}
+{% set CUR = "₪" %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="mb-0">POS</h3>
+    <div class="text-muted">
+      Branch: <strong>{{ branch.Address }}</strong> |
+      Employee: <strong>{{ employee.ename }}</strong>
+    </div>
+  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('pos.setup') }}">Change</a>
+</div>
+
+<ul class="nav nav-tabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if active_tab=='newtx' %}active{% endif %}"
+            data-bs-toggle="tab" data-bs-target="#newtx" type="button" role="tab">
+      New Transaction
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if active_tab=='opentx' %}active{% endif %}"
+            data-bs-toggle="tab" data-bs-target="#opentx" type="button" role="tab">
+      Open Transactions (Unpaid)
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if active_tab=='openpkgs' %}active{% endif %}"
+            data-bs-toggle="tab" data-bs-target="#openpkgs" type="button" role="tab">
+      Open Packages
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if active_tab=='customers' %}active{% endif %}"
+            data-bs-toggle="tab" data-bs-target="#customers" type="button" role="tab">
+      Customers
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content border border-top-0 p-3 bg-white">
+
+  <!-- NEW TX -->
+  <div class="tab-pane fade {% if active_tab=='newtx' %}show active{% endif %}" id="newtx" role="tabpanel">
+    <form method="post" action="{{ url_for('pos.transaction_new') }}" class="card p-3">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Order type</label>
+          <select id="orderType" name="order_type" class="form-select" required>
+            <option value="Takeaway">Takeaway</option>
+            <option value="DineIn">DineIn</option>
+          </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">CustomerID (optional)</label>
+            <input name="CustomerID" class="form-control" placeholder="Leave empty">
+            <div class="form-text">Tip: use the Customers tab to find the ID.</div>
+        </div>
+
+
+        <div class="col-md-4" id="tableBox" style="display:none;">
+          <label class="form-label">Table (Dine-in)</label>
+          <select name="TableID" class="form-select">
+            <option value="">-- Select table --</option>
+            {% for t in available_tables %}
+              <option value="{{ t.TableID }}">Table {{ t.TableID }} (Cap {{ t.Capacity }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-12 mt-2">
+          <button class="btn btn-primary btn-lg w-100">Start New Transaction</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- OPEN TX -->
+  <div class="tab-pane fade {% if active_tab=='opentx' %}show active{% endif %}" id="opentx" role="tabpanel">
+    {% if open_transactions|length == 0 %}
+      <p class="text-muted mb-0">No unpaid transactions for this branch.</p>
+    {% else %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Date/Time</th>
+              <th>Type</th>
+              <th>Table</th>
+              <th>Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in open_transactions %}
+              <tr>
+                <td>{{ t.TransactionID }}</td>
+                <td>{{ t.order_datetime }}</td>
+                <td>{{ t.order_type }}</td>
+                <td>{{ t.TableID if t.TableID else '-' }}</td>
+                <td>{{ CUR }}{{ "%.2f"|format(t.total) }}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary"
+                     href="{{ url_for('pos.transaction_view', transaction_id=t.TransactionID) }}">
+                    Resume
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- OPEN PACKAGES -->
+  <div class="tab-pane fade {% if active_tab=='openpkgs' %}show active{% endif %}" id="openpkgs" role="tabpanel">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5 class="mb-0">Open Packages (Branch Stock)</h5>
+      <span class="text-muted">Decrements packages by 1</span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Storing</th>
+            <th class="text-end">Packages</th>
+            <th class="text-end" style="width:240px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in branch_products %}
+            <tr>
+              <td>{{ p.pname }}</td>
+              <td class="text-muted">{{ p.storing_way }}</td>
+              <td class="text-end"><strong>{{ p.stock_quantity }}</strong></td>
+              <td class="text-end">
+                <form method="post" action="{{ url_for('pos.open_package') }}" class="d-inline-flex gap-2">
+                  <input type="hidden" name="ProductID" value="{{ p.ProductID }}">
+                  <input type="number" name="qty" class="form-control form-control-sm" value="1" min="1" style="width:70px;">
+                  <button class="btn btn-sm btn-outline-primary"
+                          type="submit"
+                          onclick="return confirm('Open package(s) for {{ p.pname }}?');">
+                    Open
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CUSTOMERS -->
+  <div class="tab-pane fade {% if active_tab=='customers' %}show active{% endif %}" id="customers" role="tabpanel">
+
+    <div class="row g-3">
+      <div class="col-lg-4">
+        <div class="card p-3">
+          <h5 class="mb-3">Add Customer</h5>
+          <form method="post" action="{{ url_for('pos.customers_add') }}" class="d-grid gap-2">
+            <div>
+              <label class="form-label">Name</label>
+              <input name="cname" class="form-control" required>
+            </div>
+            <div>
+              <label class="form-label">Phone</label>
+              <input name="PrimaryPhoneNumber" class="form-control" required>
+            </div>
+            <button class="btn btn-primary">Add</button>
+          </form>
+          <div class="text-muted mt-3" style="font-size:0.9rem;">
+            Points rule: <strong>+1 point per item</strong> when paid. Redeem: <strong>10 points</strong> for one free item.
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">Customers</h5>
+            <span class="text-muted">{{ customers|length }} shown</span>
+          </div>
+
+          <div class="d-flex gap-2 mb-3">
+            <input id="custSearch" class="form-control" placeholder="Search by name or phone...">
+            <button id="custClear" class="btn btn-outline-secondary" type="button">Clear</button>
+          </div>
+
+          <div class="table-responsive" style="max-height: 55vh; overflow:auto;">
+            <table class="table table-hover table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th class="text-end">Points</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in customers %}
+                  <tr class="cust-row"
+                      data-name="{{ (c.cname ~ ' ' ~ c.PrimaryPhoneNumber)|lower }}">
+                    <td><strong>{{ c.CustomerID }}</strong></td>
+                    <td>{{ c.cname }}</td>
+                    <td class="text-muted">{{ c.PrimaryPhoneNumber }}</td>
+                    <td class="text-end"><strong>{{ c.Points }}</strong></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  const orderType = document.getElementById("orderType");
+  const tableBox = document.getElementById("tableBox");
+  function syncTableBox() { tableBox.style.display = (orderType.value === "DineIn") ? "block" : "none"; }
+  if (orderType && tableBox) { orderType.addEventListener("change", syncTableBox); syncTableBox(); }
+
+  const custSearch = document.getElementById("custSearch");
+  const custClear = document.getElementById("custClear");
+
+  function applyCustFilter() {
+    const q = (custSearch.value || "").trim().toLowerCase();
+    document.querySelectorAll(".cust-row").forEach(row => {
+      const key = row.getAttribute("data-name") || "";
+      row.style.display = (!q || key.includes(q)) ? "" : "none";
+    });
+  }
+
+  if (custSearch) custSearch.addEventListener("input", applyCustFilter);
+  if (custClear) custClear.addEventListener("click", () => { custSearch.value=""; applyCustFilter(); });
+</script>
+
+{% endblock %}

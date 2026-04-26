@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% set CUR = "₪" %}
+
+<style>
+  .pos-grid { display:grid; grid-template-columns: 2fr 1fr; gap:16px; align-items:start; }
+  @media (max-width: 992px) { .pos-grid { grid-template-columns: 1fr; } }
+  .sticky-cart { position: sticky; top: 12px; }
+  .scroll-area { overflow-y:auto; }
+  .menu-scroll { max-height: 66vh; overflow-x:hidden; }
+  .cart-scroll { max-height: 46vh; overflow-x:hidden; }
+  .nav-pills { flex-wrap: wrap; gap: 8px; }
+  .menu-btn { width:100%; text-align:left; padding:12px; border:1px solid #e7e7e7; border-radius:10px; background:#fff; }
+  .menu-btn:hover { background:#f8f9fa; }
+  .menu-card { display:block; }
+  .cart-footer { position: sticky; bottom: 0; background:#fff; padding-top: 12px; margin-top: 12px; border-top:1px solid #e9ecef;
+                 box-shadow: 0 -6px 18px rgba(0,0,0,0.06); }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="mb-0">Transaction #{{ tx.TransactionID }}</h3>
+    <div class="text-muted">
+      Status: <strong>{{ tx.transaction_status }}</strong> |
+      Type: <strong>{{ tx.order_type }}</strong> |
+      Started: {{ tx.order_datetime }}
+      {% if tx.customer_name %}
+        | Customer: <strong>{{ tx.customer_name }}</strong> (ID {{ tx.CustomerID }})
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('pos.home') }}">New Transaction</a>
+
+    {% if can_edit %}
+      <form method="post"
+            action="{{ url_for('pos.transaction_cancel', transaction_id=tx.TransactionID) }}"
+            onsubmit="return confirm('Cancel this transaction? This will remove its items.');">
+        <button class="btn btn-outline-danger" type="submit">Cancel</button>
+      </form>
+    {% endif %}
+
+    {% if tx.transaction_status == 'Paid' %}
+      <a class="btn btn-success" href="{{ url_for('pos.receipt', transaction_id=tx.TransactionID) }}">Receipt</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="pos-grid">
+  <!-- LEFT: menu -->
+  <div class="card p-3">
+    <div class="d-flex gap-2 mb-3">
+      <input id="menuSearch" class="form-control" placeholder="Search menu items...">
+      <button id="clearSearch" class="btn btn-outline-secondary" type="button">Clear</button>
+    </div>
+
+    <ul class="nav nav-pills mb-3" role="tablist">
+      {% for cat in ordered_categories %}
+        <li class="nav-item" role="presentation">
+          <button class="nav-link {% if loop.first %}active{% endif %}"
+                  data-bs-toggle="tab"
+                  data-bs-target="#cat-{{ loop.index }}"
+                  type="button"
+                  role="tab">
+            {{ cat }}
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <div class="tab-content scroll-area menu-scroll">
+      {% for cat in ordered_categories %}
+        <div class="tab-pane fade {% if loop.first %}show active{% endif %}"
+             id="cat-{{ loop.index }}" role="tabpanel">
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">{{ cat }}</h5>
+            <span class="text-muted">{{ menu_by_cat[cat]|length }} items</span>
+          </div>
+
+          <div class="row g-2">
+            {% for m in menu_by_cat[cat] %}
+              <div class="col-md-6 menu-card" data-name="{{ m.iname|lower }}">
+                <form method="post" action="{{ url_for('pos.transaction_add_item', transaction_id=tx.TransactionID) }}">
+                  <input type="hidden" name="MenuItemID" value="{{ m.MenuItemID }}">
+                  <button class="menu-btn" type="submit" {% if not can_edit %}disabled{% endif %}>
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div>
+                        <div><strong>{{ m.iname }}</strong></div>
+                        <div class="text-muted" style="font-size:0.9rem;">
+                          {{ CUR }}{{ "%.2f"|format(m.Price) }}
+                        </div>
+                      </div>
+                      <span class="btn btn-sm btn-primary">Add</span>
+                    </div>
+                  </button>
+                </form>
+              </div>
+            {% endfor %}
+
+            {% if menu_by_cat[cat]|length == 0 %}
+              <p class="text-muted mb-0">No items in this category.</p>
+            {% endif %}
+          </div>
+
+          {% if not can_edit %}
+            <div class="alert alert-warning mt-3 mb-0">
+              This transaction is not Open, so it cannot be edited.
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- RIGHT: cart -->
+  <div class="card p-3 sticky-cart">
+    <h5 class="mb-3">Current Transaction</h5>
+
+    {% if items|length == 0 %}
+      <p class="text-muted mb-0">No items yet.</p>
+    {% else %}
+      <div class="scroll-area cart-scroll d-flex flex-column gap-2">
+        {% for it in items %}
+          <div class="border rounded p-2">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <strong>{{ it.iname }}</strong>
+                <div class="text-muted" style="font-size:0.9rem;">
+                  Unit: {{ CUR }}{{ "%.2f"|format(it.Price) }} |
+                  Line: {{ CUR }}{{ "%.2f"|format(it.line_total) }}
+                </div>
+              </div>
+              <form method="post" action="{{ url_for('pos.transaction_remove_item', transaction_id=tx.TransactionID) }}">
+                <input type="hidden" name="MenuItemID" value="{{ it.MenuItemID }}">
+                <button class="btn btn-sm btn-outline-danger" {% if not can_edit %}disabled{% endif %}>X</button>
+              </form>
+            </div>
+
+            <form method="post"
+                  action="{{ url_for('pos.transaction_update_item', transaction_id=tx.TransactionID) }}"
+                  class="mt-2 d-flex gap-2 align-items-center">
+              <input type="hidden" name="MenuItemID" value="{{ it.MenuItemID }}">
+              <input type="number" name="Quantity" class="form-control form-control-sm"
+                     min="0" value="{{ it.Quantity }}" {% if not can_edit %}disabled{% endif %}>
+              <button class="btn btn-sm btn-outline-secondary" {% if not can_edit %}disabled{% endif %}>Update</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="cart-footer">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="text-secondary">Total</div>
+          <div class="fw-bold fs-4">{{ CUR }}{{ "%.2f"|format(total) }}</div>
+        </div>
+
+        {% if tx.customer_name %}
+          <div class="mt-2 text-muted">
+            Customer Points: <strong>{{ customer_points }}</strong>
+            <span class="text-muted">(earn +1 per item when paid)</span>
+          </div>
+        {% endif %}
+
+        {% if can_edit %}
+          <div class="mt-3">
+            <h6 class="text-secondary mb-2">Payment</h6>
+
+            <form method="post" action="{{ url_for('pos.transaction_pay', transaction_id=tx.TransactionID) }}" class="d-grid gap-2">
+
+                {% if can_redeem %}
+                <div class="border rounded p-2">
+                    <div class="form-check">
+                    <input class="form-check-input" type="checkbox" value="1" id="redeemChk" name="redeem_use_points">
+                    <label class="form-check-label" for="redeemChk">
+                        Redeem <strong>10 points</strong> per free drink (free drinks do not earn points)
+                    </label>
+                    </div>
+
+                    <div class="mt-2">
+                    <div class="text-muted" style="font-size:0.9rem;">
+                        Select how many of each drink to make free:
+                    </div>
+
+                    {% for it in redeemable_items %}
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                        <div>
+                            <strong>{{ it.iname }}</strong>
+                            <div class="text-muted" style="font-size:0.85rem;">
+                            Qty: {{ it.Quantity }} | Unit: {{ CUR }}{{ "%.2f"|format(it.Price) }}
+                            </div>
+                        </div>
+
+                        <select class="form-select form-select-sm redeem-select"
+                                name="redeem_qty_{{ it.MenuItemID }}"
+                                style="width: 90px;"
+                                disabled>
+                            {% for n in range(0, it.Quantity + 1) %}
+                            <option value="{{ n }}">{{ n }}</option>
+                            {% endfor %}
+                        </select>
+                        </div>
+                    {% endfor %}
+
+                    <div class="text-muted mt-2" style="font-size:0.85rem;">
+                        Total points required = 10 × number of free drinks.
+                    </div>
+                    </div>
+                </div>
+
+                <script>
+                    (function(){
+                    const chk = document.getElementById("redeemChk");
+                    const selects = document.querySelectorAll(".redeem-select");
+                    function sync() {
+                        selects.forEach(s => s.disabled = !chk.checked);
+                    }
+                    if (chk) {
+                        chk.addEventListener("change", sync);
+                        sync();
+                    }
+                    })();
+                </script>
+                {% endif %}
+
+
+              <button name="payment_method" value="Cash" class="btn btn-success btn-lg">Pay Cash</button>
+              <button name="payment_method" value="Card" class="btn btn-primary btn-lg">Pay Visa</button>
+            </form>
+          </div>
+        {% elif tx.transaction_status == 'Paid' %}
+          <div class="alert alert-success mt-3 mb-0">
+            Paid via <strong>{{ tx.payment_method }}</strong><br>
+            Amount charged: <strong>{{ CUR }}{{ "%.2f"|format(tx.paid_amount) }}</strong><br>
+            Time: <strong>{{ tx.paid_datetime }}</strong>
+          </div>
+        {% else %}
+          <div class="alert alert-secondary mt-3 mb-0">
+            Status: <strong>{{ tx.transaction_status }}</strong>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  const searchInput = document.getElementById("menuSearch");
+  const clearBtn = document.getElementById("clearSearch");
+
+  function applyFilter() {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    document.querySelectorAll(".menu-card").forEach(el => {
+      const name = el.getAttribute("data-name") || "";
+      el.style.display = (!q || name.includes(q)) ? "" : "none";
+    });
+  }
+
+  searchInput.addEventListener("input", applyFilter);
+  clearBtn.addEventListener("click", () => { searchInput.value=""; applyFilter(); });
+</script>
+
+{% endblock %}

@@ -1,0 +1,132 @@
+:root{
+  --sip-green: #0F3D33;   /* main background */
+  --sip-green-2: #0B2E27; /* darker */
+  --sip-cream: #F4F1EA;   /* text */
+  --sip-muted: rgba(244,241,234,.78);
+  --card-bg: rgba(255,255,255,.92);
+  --card-border: rgba(255,255,255,.18);
+  --shadow: 0 10px 30px rgba(0,0,0,.18);
+}
+
+html, body { height: 100%; }
+
+body {
+  background: var(--sip-green);
+  color: var(--sip-cream);
+}
+
+/* Background layer */
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+
+  background: url("/static/img/pattern.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.app-bg::before{
+  content:"";
+  position: fixed;
+  inset: 0;
+  /* keep brightness OK; your setting is fine */
+  background: linear-gradient(
+    180deg,
+    rgba(7, 28, 23, 0.55) 0%,
+    rgba(7, 28, 23, 0.40) 45%,
+    rgba(7, 28, 23, 0.55) 100%
+  );
+  z-index: -1;
+}
+
+/* Navbar */
+.navbar {
+  background: rgba(11,46,39,.80) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255,255,255,.10);
+}
+
+/* Default container text inside cards/panels */
+.container { color: #1b1b1b; }
+
+/* Cards */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+}
+
+/* Headings inside cards */
+.card h1, .card h2, .card h3, .card h4, .card h5, .card h6 { color: #0a2c25; }
+
+.text-muted { color: rgba(10,44,37,.65) !important; }
+
+/* Buttons theme */
+.btn-primary {
+  background: var(--sip-green) !important;
+  border-color: var(--sip-green) !important;
+}
+.btn-primary:hover {
+  background: var(--sip-green-2) !important;
+  border-color: var(--sip-green-2) !important;
+}
+
+.btn-outline-primary {
+  color: var(--sip-muted) !important;
+  border-color: rgba(255,255,255,1) !important;
+}
+.btn-outline-primary:hover {
+  color: #fff !important;
+  background: var(--sip-green) !important;
+  border-color: var(--sip-green) !important;
+}
+
+/* Menu category pills inside transaction screen (these are inside white card) */
+.nav-pills .nav-link {
+  color: rgba(10,44,37,.75);
+  border-radius: 999px;
+}
+.nav-pills .nav-link.active { background: var(--sip-green) !important; color: #fff !important; }
+
+/* POS header text on dark wallpaper */
+.pos-header h1, .pos-header h2, .pos-header h3, .pos-header h4, .pos-header h5, .pos-header h6 {
+  color: rgba(255,255,255,0.98) !important;
+}
+.pos-header .pos-sub,
+.pos-header .text-muted {
+  color: rgba(255,255,255,0.92) !important;
+}
+.pos-header strong { color: rgba(255,255,255,0.98) !important; }
+
+/* ===== TOP POS TABS (New Transaction / Open Tx / Open Packages / Customers) ===== */
+/* These are on the dark background -> force WHITE + visible */
+.pos-tabs .nav-link,
+.pos-tabs .nav-link:link,
+.pos-tabs .nav-link:visited {
+  color: rgba(255,255,255,0.98) !important;
+  opacity: 1 !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.55);
+}
+
+/* Hover/focus */
+.pos-tabs .nav-link:hover,
+.pos-tabs .nav-link:focus {
+  color: #fff !important;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+}
+
+/* Active tab: make it pop but keep readable */
+.pos-tabs .nav-link.active {
+  color: #0b2e27 !important;
+  background-color: rgba(255,255,255,0.92) !important;
+  border-radius: 10px;
+  text-shadow: none;
+}
+
+/* small line to separate tabs */
+.pos-tabs {
+  border-bottom: 1px solid rgba(255,255,255,0.25) !important;
+}

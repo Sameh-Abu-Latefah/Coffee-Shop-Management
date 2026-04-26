@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Purchasing — Branch Replenishment Plan</title>
+  <style>
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #0d3b2e 0%, #0a2a22 50%, #061e18 100%);
+      color:#111;
+    }
+    .topbar{
+      padding:18px 24px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      color:#eaf7f2;
+    }
+    .topbar h1{
+      font-size:26px;
+      margin:0;
+      font-weight:700;
+      letter-spacing:.2px;
+    }
+
+    /* Default button: works on dark backgrounds (top area) */
+    .btn{
+      display:inline-block;
+      padding:10px 16px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.12);
+      color:#fff;
+      text-decoration:none;
+      cursor:pointer;
+      font-weight:600;
+      line-height:1;
+    }
+    .btn:hover{ background: rgba(255,255,255,.18); }
+
+    /* Primary button: visible on white card backgrounds */
+    .btn-primary{
+      background:#0d3b2e;
+      border:1px solid #0d3b2e;
+      color:#fff;
+    }
+    .btn-primary:hover{
+      background:#0a2a22;
+      border-color:#0a2a22;
+    }
+
+    .container{ padding: 0 24px 28px; }
+
+    .filters{
+      display:grid;
+      grid-template-columns: 200px 200px 200px 200px 220px 1fr;
+      gap:12px;
+      align-items:end;
+      margin: 10px 0 14px;
+    }
+    .field label{
+      display:block;
+      font-size:12px;
+      color:#d7efe6;
+      margin:0 0 6px;
+      opacity:.95;
+    }
+    .field input, .field select{
+      width:100%;
+      padding:10px 10px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.10);
+      color:#fff;
+      outline:none;
+    }
+    .field option{ color:#111; }
+
+    .card{
+      background:#f7fbfa;
+      border-radius:14px;
+      padding:18px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.18);
+      margin-top:10px;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:14px;
+    }
+    thead th{
+      text-align:left;
+      padding:12px 10px;
+      border-bottom:1px solid #d7e6e2;
+      color:#0d2d24;
+      font-weight:800;
+      white-space:nowrap;
+    }
+    tbody td{
+      padding:12px 10px;
+      border-bottom:1px solid #e7f0ee;
+      vertical-align:middle;
+    }
+    tbody tr:hover{ background:#f0f7f5; }
+
+    .num{ font-variant-numeric: tabular-nums; }
+    .muted{ color:#6b7d78; font-size:12px; }
+    .nowrap{ white-space:nowrap; }
+
+    .pill{
+      display:inline-block;
+      padding:4px 8px;
+      border-radius:999px;
+      background:#e4f2ee;
+      color:#0d2d24;
+      font-size:12px;
+      font-weight:700;
+    }
+
+    .footer-note{
+      margin-top:10px;
+      color:#d7efe6;
+      font-size:12px;
+      opacity:.9;
+      line-height:1.4;
+    }
+
+    .sendbox{
+      width:110px;
+      padding:8px 10px;
+      border-radius:8px;
+      border:1px solid #cfe2dd;
+      background:#ffffff;
+      outline:none;
+    }
+
+    @media (max-width: 1200px){
+      .filters{ grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h1>Purchasing — Branch Replenishment Plan</h1>
+    <a class="btn" href="{{ url_for('admin.admin_home') }}">Back</a>
+  </div>
+
+  <div class="container">
+
+    <!-- FILTERS (GET) -->
+    <form method="get" action="{{ url_for('admin.purchasing_branch') }}" class="filters">
+      <div class="field">
+        <label>Branch ID</label>
+        <input type="number" name="branch_id" min="1" value="{{ branch_id }}" />
+      </div>
+
+      <div class="field">
+        <label>Warehouse ID</label>
+        <input type="number" name="warehouse_id" min="1" value="{{ warehouse_id }}" />
+      </div>
+
+      <div class="field">
+        <label>Lookback (days)</label>
+        <input type="number" name="days" min="1" value="{{ days }}" />
+      </div>
+
+      <div class="field">
+        <label>Cover (days)</label>
+        <input type="number" name="cover_days" min="1" value="{{ cover_days }}" />
+      </div>
+
+      <div class="field">
+        <label>Status</label>
+        <select name="status">
+          {% set s = status|string %}
+          <option value="" {{ 'selected' if s=='' else '' }}>All</option>
+          <option value="Paid" {{ 'selected' if s=='Paid' else '' }}>Paid</option>
+          <option value="Open" {{ 'selected' if s=='Open' else '' }}>Open</option>
+          <option value="Cancelled" {{ 'selected' if s=='Cancelled' else '' }}>Cancelled</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <button class="btn" type="submit" style="width:220px; justify-self:end;">Apply</button>
+      </div>
+    </form>
+
+    <!-- TRANSFER (POST) -->
+    <form method="post" action="{{ url_for('admin.branch_transfer_from_warehouse') }}">
+      <input type="hidden" name="branch_id" value="{{ branch_id }}">
+      <input type="hidden" name="warehouse_id" value="{{ warehouse_id }}">
+
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
+          <div class="muted">
+            Stock/Alert/Forecast/Suggested are in <strong>packages</strong>. Warehouse availability is computed from base-units stock ÷ pack size.
+          </div>
+
+          <!-- FIXED: visible on white background -->
+          <button class="btn btn-primary" type="submit">Send to Branch</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 28%;">Product</th>
+              <th style="width: 8%;">Unit</th>
+              <th style="width: 14%;">Pack Size</th>
+              <th style="width: 10%;">Branch Stock</th>
+              <th style="width: 10%;">Alert</th>
+              <th style="width: 10%;">Forecast</th>
+              <th style="width: 10%;">Suggested</th>
+              <th style="width: 12%;">Warehouse Avail</th>
+              <th style="width: 12%;">Send (Pkgs)</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% if rows and rows|length > 0 %}
+              {% for r in rows %}
+                {% set avail = (r.warehouse_available_packages or 0) | int %}
+                {% set suggested = (r.suggested_packages or 0) | int %}
+                {% set default_send = suggested if suggested < avail else avail %}
+                <tr>
+                  <td>
+                    <div><strong>{{ r.pname }}</strong></div>
+                    <div class="muted">ProductID: {{ r.ProductID }}</div>
+                  </td>
+
+                  <td class="nowrap"><span class="pill">{{ r.unit_of_measure }}</span></td>
+
+                  <td class="num">{{ r.package_size_in_base_unit }} {{ r.unit_of_measure }}</td>
+
+                  <td class="num">{{ r.branch_stock_packages }}</td>
+                  <td class="num">{{ r.branch_alert_packages }}</td>
+                  <td class="num">{{ r.forecast_packages }}</td>
+                  <td class="num"><strong>{{ r.suggested_packages }}</strong></td>
+
+                  <td class="num">{{ avail }}</td>
+
+                  <td>
+                    <input type="hidden" name="product_id" value="{{ r.ProductID }}">
+                    <input class="sendbox" type="number" name="qty_packages"
+                           min="0" max="{{ avail }}"
+                           value="{{ default_send if default_send is not none else 0 }}">
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="9" class="muted" style="padding:16px; text-align:center;">
+                  No data
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+
+    <div class="footer-note">
+      Transfer logic: subtracts (packages × pack_size) from <code>WarehouseInventory.stock_quantity</code> (base units),
+      adds packages to <code>BranchInventory.stock_quantity</code> (packages),
+      records <code>StockTransfer</code> + <code>StockTransferItem</code> (base units moved),
+      and logs stock adjustments.
+    </div>
+
+  </div>
+
+</body>
+</html>

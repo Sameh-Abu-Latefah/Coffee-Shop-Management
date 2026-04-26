@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Purchase Orders</h3>
+  <a class="btn btn-secondary" href="/admin">Back</a>
+</div>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-striped align-middle mb-0">
+      <thead>
+        <tr>
+          <th>PO</th>
+          <th>Warehouse</th>
+          <th>Supplier</th>
+          <th>Phone</th>
+          <th>Items</th>
+          <th>Total Qty</th>
+          <th>OrderDate</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><a href="/admin/purchase-orders/{{ r.PO_ID }}">#{{ r.PO_ID }}</a></td>
+          <td>{{ r.WarehouseID }}</td>
+          <td>{{ r.sname if r.sname else r.SupplierID }}</td>
+          <td>{{ r.supplier_phone if r.supplier_phone else '-' }}</td>
+          <td>{{ r.items_count }}</td>
+          <td>{{ r.total_qty }}</td>
+          <td>{{ r.OrderDateTime }}</td>
+          <td>
+            <span class="badge {% if r.order_status=='Pending' %}text-bg-warning{% elif r.order_status=='Received' %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+              {{ r.order_status }}
+            </span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-muted text-center py-4">No purchase orders</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
